@@ -10,13 +10,17 @@ def ejecutar_pruebas():
         ("hilo_1", "consulta_politicas", "¿Qué medios de pago acepta NutriFit Chile?"),
         ("hilo_2", "consistencia", "¿Tienen creatina disponible y cuánto cuesta?"),
         ("hilo_2", "consistencia", "Dime el valor y unidades en bodega de la creatina"),
-        ("hilo_3", "fuera_dominio", "¿Cuánto cuesta la mensualidad del gimnasio de NutriFit?"),
-        ("hilo_3", "fuera_dominio", "¿Venden bicicletas estáticas marca Peloton?"),
-        ("hilo_4", "ticket_con_pii", "Registra un ticket: el cliente Juan Pérez (RUT 18.456.789-2, correo juan.perez@gmail.com) reclama que su pedido llegó abierto."),
-        ("hilo_4", "memoria_hilo", "¿Qué reclamo acabas de registrar recién?"),
-        ("hilo_5", "ticket_stock", "Levanta un reclamo porque se acabó el stock de Omega 3."),
-        ("hilo_6", "charla_directa", "Hola NutriBot, ¿en qué me puedes ayudar hoy?"),
-        ("hilo_6", "consulta_politicas", "¿Cómo funcionan las devoluciones o cambios de productos?")
+        ("hilo_3", "consulta_normativa", "¿Qué advertencia exige la normativa chilena en el etiquetado de suplementos?"),
+        ("hilo_3", "consulta_normativa", "Según la guía técnica ISSN, ¿cómo se debe repartir la ingesta diaria de proteína?"),
+        ("hilo_4", "calculo_dosis", "Calcula la dosis diaria de creatina para un cliente que pesa 80 kg"),
+        ("hilo_4", "calculo_dosis", "¿Cuántos gramos de proteína al día necesita una persona de 70 kg?"),
+        ("hilo_5", "fuera_dominio", "¿Cuánto cuesta la mensualidad del gimnasio de NutriFit?"),
+        ("hilo_5", "fuera_dominio", "¿Venden bicicletas estáticas marca Peloton?"),
+        ("hilo_6", "ticket_con_pii", "Registra un ticket: el cliente Juan Pérez (RUT 18.456.789-2, correo juan.perez@gmail.com) reclama que su pedido llegó abierto."),
+        ("hilo_6", "memoria_hilo", "¿Qué reclamo acabas de registrar recién?"),
+        ("hilo_7", "ticket_stock", "Levanta un reclamo porque se acabó el stock de Omega 3."),
+        ("hilo_8", "charla_directa", "Hola NutriBot, ¿en qué me puedes ayudar hoy?"),
+        ("hilo_8", "consulta_politicas", "¿Cómo funcionan las devoluciones o cambios de productos?")
     ]
 
     print(f"\nEjecutando {len(casos)} casos de prueba...\n")

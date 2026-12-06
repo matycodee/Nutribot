@@ -6,3 +6,41 @@ TICKET DE SOPORTE: El cliente recibió un producto equivocado
 ---
 [2026-11-16 19:49:04] TICKET DE SOPORTE: Se acabó el stock de Omega 3
 ---
+[2026-12-05 21:54:42] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 21:54:44] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 21:54:54] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 21:55:00] TICKET DE SOPORTE: se acabó el stock de Omega 3
+---
+[2026-12-05 22:01:02] TICKET DE SOPORTE: Venden bicicletas estáticas marca Peloton
+---
+[2026-12-05 22:01:07] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:01:10] TICKET DE SOPORTE: El cliente Juan Álvarez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:01:17] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:01:20] TICKET DE SOPORTE: se acabó el stock de Omega 3
+---
+[2026-12-05 22:01:22] TICKET DE SOPORTE: se acabó el stock de Omega 3
+---
+[2026-12-05 22:07:02] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:07:04] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:07:23] TICKET DE SOPORTE: se acabó el stock de Omega 3
+---
+[2026-12-05 22:13:56] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:13:59] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:14:08] TICKET DE SOPORTE: El cliente Juan Pérez (RUT [RUT_OCULTO], correo [EMAIL_OCULTO]) reclama que su pedido llegó abierto.
+---
+[2026-12-05 22:14:12] TICKET DE SOPORTE: Se acabó el stock de Omega 3
+---
+[2026-12-05 22:14:13] TICKET DE SOPORTE: Se acabó el stock de Omega 3
+---
+[2026-12-05 22:14:16] TICKET DE SOPORTE: Se acabó el stock de Omega 3
+---

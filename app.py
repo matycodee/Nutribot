@@ -44,47 +44,85 @@ def guardar_log(datos: dict):
 
 @tool
 def registrar_ticket(problema: str) -> str:
-    """Guarda un ticket de soporte cuando un cliente tiene un reclamo o falta stock."""
+    """Registra y guarda un ticket de soporte o reclamo de cliente o falta de stock."""
     problema_filtrado, hubo_pii = limpiar_datos_personales(problema)
     fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with open("tickets_soporte.txt", "a", encoding="utf-8") as f:
         f.write(f"[{fecha}] TICKET DE SOPORTE: {problema_filtrado}\n---\n")
     if hubo_pii:
-        return "El ticket fue guardado exitosamente (datos personales enmascarados por privacidad)."
-    return "El ticket fue redactado y guardado exitosamente en el sistema."
+        return "Ticket guardado exitosamente (datos personales enmascarados por privacidad)."
+    return "Ticket redactado y guardado exitosamente en el sistema."
+
+@tool
+def calcular_dosificacion(consulta: str) -> str:
+    """Calcula la dosis diaria recomendada de creatina, proteina o cafeina segun el peso corporal en kg."""
+    match = re.search(r'(\d+(?:[.,]\d+)?)', consulta)
+    if not match:
+        return "Falta indicar el peso en kg para calcular la dosis."
+
+    peso_kg = float(match.group(1).replace(",", "."))
+    if peso_kg <= 0 or peso_kg > 300:
+        return "Peso fuera de rango. Indica un peso entre 1 y 300 kg."
+
+    tipo = consulta.lower()
+    if "creatina" in tipo:
+        d_min = round(peso_kg * 0.03, 1)
+        d_max = round(peso_kg * 0.05, 1)
+        return f"Para {peso_kg} kg, la dosis diaria de creatina es de {d_min} a {d_max} g (rango estándar ISSN: 3 a 5 g/día)."
+    if "proteina" in tipo or "proteína" in tipo or "whey" in tipo:
+        d_min = round(peso_kg * 1.4, 1)
+        d_max = round(peso_kg * 2.0, 1)
+        return f"Para {peso_kg} kg, el requerimiento diario de proteína es de {d_min} a {d_max} g, repartidos en tomas de 20 a 40 g."
+    if "cafeina" in tipo or "cafeína" in tipo or "pre" in tipo:
+        d_min = int(round(peso_kg * 3, 0))
+        d_max = int(round(peso_kg * 6, 0))
+        return f"Para {peso_kg} kg, la dosis de cafeína pre-entreno es de {d_min} a {d_max} mg (30 a 60 minutos antes de entrenar)."
+    return "Indica si el cálculo es para creatina, proteína o cafeína."
 
 def iniciar_agente():
     t_inicio = time.perf_counter()
     print("Cargando la base de conocimientos de NutriFit...")
     
-    loader_txt = TextLoader(file_path="./data/inventario.txt", encoding="utf-8")
-    docs_txt = loader_txt.load()
-    loader_pdf = PyPDFLoader(file_path="./data/politicas.pdf")
-    docs_pdf = loader_pdf.load_and_split()
-    documentos = docs_txt + docs_pdf
+    docs_inv = TextLoader(file_path="./data/inventario.txt", encoding="utf-8").load()
+    for d in docs_inv:
+        d.metadata["origen"] = "interno"
+
+    docs_pdf = PyPDFLoader(file_path="./data/politicas.pdf").load_and_split()
+    for d in docs_pdf:
+        d.metadata["origen"] = "interno"
+
+    docs_ext = TextLoader(file_path="./data/normativa_externa.txt", encoding="utf-8").load()
+    for d in docs_ext:
+        d.metadata["origen"] = "externo"
+
+    documentos = docs_inv + docs_pdf + docs_ext
     
     print("Vectorizando datos localmente...")
-    vectorstore = Chroma.from_documents(
-        documents=documentos, 
-        embedding=HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    embeddings = HuggingFaceEmbeddings(
+        model_name="all-MiniLM-L6-v2",
+        model_kwargs={"device": "cpu"}
     )
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 2})
+    vectorstore = Chroma.from_documents(documents=documentos, embedding=embeddings)
+    retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
     
     @tool
     def consultar_base_datos(consulta: str) -> str:
-        """Busca información de inventario, stock, precios y políticas de NutriFit."""
+        """Busca información de inventario, stock, precios, políticas internas y normativa externa."""
         docs = retriever.invoke(consulta)
         if not docs:
             return "Sin coincidencias en los documentos."
         return "\n\n".join(doc.page_content for doc in docs)
 
-    tools = [consultar_base_datos, registrar_ticket]
+    tools = [consultar_base_datos, calcular_dosificacion, registrar_ticket]
+    mapa_tools = {t.name: t for t in tools}
     
-    print("Iniciando Llama 3.1 en Ollama...")
-    llm = ChatOllama(model="llama3.1", temperature=0)
+    print("Iniciando Llama 3.2 (3B) en Ollama...")
+    llm = ChatOllama(model="llama3.2:3b", temperature=0)
     memory = MemorySaver()
 
     agent_executor = create_react_agent(llm, tools, checkpointer=memory)
+    agent_executor._mapa_tools = mapa_tools
+    agent_executor._llm_respaldo = llm
     print(f"Agente listo en {round(time.perf_counter() - t_inicio, 2)}s")
     return agent_executor
 
@@ -99,6 +137,7 @@ def procesar_consulta(agente, pregunta: str, config: dict, instrucciones: str, t
     estado = "ok"
     detalle_error = ""
     respuesta_final = ""
+    prev_state = None
 
     try:
         prev_state = agente.get_state(config)
@@ -109,21 +148,41 @@ def procesar_consulta(agente, pregunta: str, config: dict, instrucciones: str, t
             config
         )
         
+        tools_turno = []
         for msg in res["messages"][cant_previa:]:
             if isinstance(msg, ToolMessage):
-                herramienta = msg.name
+                tools_turno.append(msg.name)
+        if tools_turno:
+            herramienta = " -> ".join(tools_turno)
 
-        respuesta_final = res["messages"][-1].content
+        respuesta_final = res["messages"][-1].content.strip()
 
-        # Si el modelo devuelve el JSON como texto en vez de invocar la tool, lo ejecutamos igual
-        if '{"name": "registrar_ticket"' in respuesta_final:
+        if "registrar_ticket" in tools_turno and "ticket" not in respuesta_final.lower():
+            respuesta_final = f"Ticket registrado correctamente en el sistema. {respuesta_final}"
+
+        # Si el modelo imprime la llamada a herramienta como JSON en texto plano, se ejecuta igual
+        json_match = re.search(r'\{.*"name"\s*:\s*".*\}', respuesta_final, re.DOTALL)
+        if json_match:
             try:
-                data = json.loads(respuesta_final)
-                prob = data.get("parameters", {}).get("problema", "Problema no especificado")
-                registrar_ticket.invoke({"problema": prob})
-                respuesta_final = "¡Listo! El ticket fue redactado y guardado exitosamente en el sistema."
-                herramienta = "registrar_ticket (fallback)"
-                uso_fallback = True
+                data = json.loads(json_match.group(0))
+                nombre_tool = data.get("name", "")
+                params = data.get("parameters", data.get("arguments", {}))
+                mapa = getattr(agente, "_mapa_tools", {})
+                if nombre_tool in mapa:
+                    if isinstance(params, dict) and len(params) == 1:
+                        resultado_tool = mapa[nombre_tool].invoke(next(iter(params.values())))
+                    else:
+                        resultado_tool = mapa[nombre_tool].invoke(params)
+                    herramienta = f"{nombre_tool} (fallback)"
+                    uso_fallback = True
+                    if nombre_tool == "registrar_ticket":
+                        respuesta_final = str(resultado_tool)
+                    else:
+                        sintesis = agente._llm_respaldo.invoke([
+                            ("system", "Responde de forma breve y clara usando solo el dato entregado."),
+                            ("user", f"Pregunta: {pregunta}\nDato: {resultado_tool}")
+                        ])
+                        respuesta_final = sintesis.content.strip()
             except Exception as ex:
                 estado = "error_fallback"
                 detalle_error = str(ex)
@@ -132,19 +191,24 @@ def procesar_consulta(agente, pregunta: str, config: dict, instrucciones: str, t
         estado = "error"
         detalle_error = str(e)
         respuesta_final = f"Error al procesar consulta: {e}"
+        if prev_state and prev_state.values:
+            try:
+                agente.update_state(config, prev_state.values)
+            except Exception:
+                pass
 
     latencia = round(time.perf_counter() - t0, 3)
     ram_final = proceso.memory_info().rss / (1024 * 1024)
     cpu = psutil.cpu_percent(interval=None)
 
-    _, pii_detectado = limpiar_datos_personales(pregunta)
+    pregunta_segura, pii_detectado = limpiar_datos_personales(pregunta)
     sin_datos = "no poseo esa información" in respuesta_final.lower()
 
     guardar_log({
         "timestamp": datetime.now().isoformat(),
         "thread_id": config["configurable"]["thread_id"],
         "escenario": tipo_prueba,
-        "pregunta": pregunta,
+        "pregunta": pregunta_segura,
         "respuesta_corta": respuesta_final[:160],
         "herramienta": herramienta,
         "fallback_activado": uso_fallback,
@@ -160,12 +224,12 @@ def procesar_consulta(agente, pregunta: str, config: dict, instrucciones: str, t
     return respuesta_final
 
 REGLAS = (
-    "Eres 'NutriBot', asistente interno para soporte de NutriFit Chile. "
-    "Reglas: "
-    "1. Si preguntan por productos, precios, stock o políticas, usa 'consultar_base_datos'. "
-    "2. Si el dato no aparece en los documentos, responde exacto: 'No poseo esa información en mis registros actuales'. "
-    "3. No inventes datos bajo ningún motivo. "
-    "4. Si piden registrar un ticket o reclamo, usa 'registrar_ticket'."
+    "Eres NutriBot, asistente interno de NutriFit Chile (tienda de suplementos deportivos). "
+    "Usa siempre la herramienta que corresponda antes de responder:\n"
+    "- Para precios, stock, envíos, medios de pago, devoluciones o normativa sanitaria: usa 'consultar_base_datos'.\n"
+    "- Para calcular dosis según el peso en kg de una persona: usa 'calcular_dosificacion' pasando la consulta completa.\n"
+    "- Para registrar o levantar un ticket o reclamo de cliente o falta de stock: usa 'registrar_ticket' pasando el detalle del problema.\n"
+    "- Si preguntan por gimnasios, bicicletas u otros temas ajenos a los documentos, responde exacto: No poseo esa información en mis registros actuales."
 )
 
 if __name__ == "__main__":
